@@ -5,6 +5,13 @@
 A web app about natural hazards in Gorno-Badakhshan: a live hazard map with weather warnings, all the data to download,
 the story of past disasters, and a "what if" storm simulation.
 
+## What's new: built-in NASA POWER weather (1991–2025)
+
+- **Simulation works without internet.** If ERA5 cannot be loaded, storm sizes come from the NASA POWER record built into the app;
+  a **Weather record** switch compares the two.
+- **Weather before the disaster** charts on the Past disasters page (Dasht 2002, Barsem 2015, 2017 avalanche winter, Khorog 2023).
+- NASA POWER precipitation after 2019 has impossible one-day totals, so it is not used for statistics. See "NASA POWER daily weather" below.
+
 ## What's new in v7: scientific correctness (after the V6 critical review)
 
 Version 7 does not add features; it makes the existing ones honest and defensible. Details: **methodology.html**.
@@ -138,6 +145,8 @@ source/                 your original files
 
 1. When the page opens it downloads daily rain and snowfall for 1991–2020 (ERA5 reanalysis, through Open-Meteo)
    for each valley, at the valley's forecast altitude. It is saved in the browser, so it loads only once.
+   Without internet it uses the **built-in NASA POWER record** instead (1991–2019, nearest of 8 towns, ~55 km grid);
+   the **Weather record** switch at the top lets you compare the two. See "NASA POWER daily weather" below.
 2. For every year it takes the biggest day of rain, the biggest day of snow, and the biggest 3 days of snow.
 3. It fits a **Gumbel distribution** to those 30 yearly maxima. That gives the **return level**: how big a storm
    is that comes on average once in T years. Chance in any one year = 1/T; chance in N years = 1 − (1 − 1/T)^N.
@@ -318,6 +327,34 @@ Good to know:
 
 The thresholds are drafts. Check them against past avalanche dates and talk to specialists before anyone relies on them.
 
+## NASA POWER daily weather (built in)
+
+`source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx`: daily max/mean temperature and precipitation for Khorog, Murghab,
+Ishkashim, Rushan, Vanj, Kalai-Khumb, Roshtqala and Karakul, 1991–2025, from NASA POWER (MERRA-2 based, ~55 km grid).
+It is turned into `data/climate_nasa_power.js` (about 1 MB, loaded only by the Simulation and Past disasters pages):
+
+```
+pip install openpyxl
+python tools/nasa_power_to_js.py source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx data/climate_nasa_power.js
+```
+
+It is used in two places (`js/nasa-power.js`):
+
+- **Simulation:** storm sizes when ERA5 cannot be loaded, or when you pick **NASA POWER (built in)**. Works offline.
+- **Past disasters:** a **Weather before the disaster** chart for Dasht 2002, Barsem 2015, the 2017 avalanche winter and
+  Khorog 2023 (`js/event-weather.js`), compared with the same dates in every other year. To chart a whole season instead
+  of the 30 days before, give the event `weatherFrom` and `weatherTo` in `data/events.js`.
+
+Things to know:
+
+- **Precipitation from 2020 on is not trustworthy.** It has 26 town-days of 50–266 mm (1 such day in 1991–2019), for example
+  26 January 2024 at five towns at once, at towns that get 90–400 mm a year. Storm statistics use precipitation only up to
+  2019 (`PRECIP_RELIABLE_UNTIL` in the converter), and the 2023 chart shows it faintly without comparing it.
+- The grid cells are 2 757–4 442 m high, far above the towns. The Simulation moves temperature to each valley's forecast
+  altitude (6.5 °C per km) to decide rain or snow; the charts show the cell's own temperature.
+- What the charts show: Barsem 2015 came after dry, warm weather (6th hottest of 35 years, not a record); the month before
+  Dasht 2002 was cooler than usual; January–March 2017 was the 3rd wettest of 29 years at Khorog. Details in `methodology.html`.
+
 ## Data sources in the app
 
 | Layer | From | Sites |
@@ -338,6 +375,7 @@ The thresholds are drafts. Check them against past avalanche dates and talk to s
 | Villages and towns, schools, health facilities, main roads (GBAO) | HOT OpenStreetMap exports via HDX (ODbL), Nov 2026 | 494 / 365 / 197 / 1 644 |
 | Region risk scores and 2019 population | INFORM Subnational Risk Index 2021 and OCHA COD-PS 2019 via HDX (CC BY-IGO) | 5 regions |
 | Every recorded disaster in Tajikistan since 1998 (Past disasters page) | GLIDE events via HDX (CC BY-IGO) | 77 events |
+| Daily weather 1991–2025, 8 towns (Simulation, Past disasters) | NASA POWER Daily API v2, MERRA-2 based (`GBAO_daily_weather_1991-2025_NASA_POWER.xlsx`) | 12 784 days × 8 towns |
 
 To refresh these (OpenStreetMap is updated monthly): `tools/build_open_layers.py` and `tools/build_hdx_layers.py` (the top of each file says what to download).
 
@@ -363,6 +401,7 @@ the 2017 avalanche inventory report for GBAO, and the OSCE report "Опасны�
 - **HVRA Ishkashim report**: the village coordinates are written in UTM with typos. Rin and Kozideh were fixed by hand (approximate);
   Yakhshvol does not fit and is left without a position.
 - **Atlas mudflows**: positions read from a photo, about ±10 km, shown as dashed circles.
+- **NASA POWER precipitation after 2019**: 26 impossible one-day totals of 50–266 mm (e.g. 26 January 2024). Not used for storm statistics.
 - **Shapefile**: some Russian notes were saved as `????`. Exporting the layer again from QGIS with **UTF-8** encoding should keep them.
 
 ## Ideas for next steps

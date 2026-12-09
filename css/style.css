@@ -560,3 +560,25 @@ table.glide .tag { color: var(--accent); background: var(--accent-soft); }
 .exposure { background: var(--sunk); color: var(--ink); border-left: 4px solid #9aa3ad; }
 .exposure[data-x="some"] { background: #eef0f3; color: #3b4a5c; border-left-color: #7d8ba0; }
 .exposure[data-x="many"] { background: #e7e2f0; color: #4b3f72; border-left-color: #6f5fa0; }
+
+/* ---------- Past disasters: weather before the disaster (js/event-weather.js) ---------- */
+.wx { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); padding: 8px 12px 10px; display: grid; gap: 6px; }
+.wx summary { font: 500 12px var(--mono); letter-spacing: .03em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.wx summary small { text-transform: none; color: var(--muted); letter-spacing: 0; }
+.wx .hint { max-width: none; }
+.wx-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.wx-chart .wx-rain, .wx-legend .wx-rain { fill: var(--accent); background: var(--accent); }
+.wx-chart .wx-snow, .wx-legend .wx-snow { fill: #8fb3c4; background: #8fb3c4; }
+.wx-chart .wx-faint { opacity: .35; }
+.wx-chart .wx-temp { fill: none; stroke: var(--crit); stroke-width: 1.8; stroke-linejoin: round; }
+.wx-chart .wx-zero { stroke: var(--muted); stroke-dasharray: 3 3; stroke-width: 1; }
+.wx-chart .wx-base { stroke: var(--line); stroke-width: 1; }
+.wx-chart .wx-mark { stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 2 2; }
+.wx-chart .wx-mark-t { font: 500 10.5px var(--mono); fill: var(--ink); }
+.wx-chart .wx-ax { font: 10px var(--mono); fill: var(--muted); }
+.wx-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.wx-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.wx-legend .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.wx-legend .ln { width: 16px; height: 0; border-top: 2px solid var(--crit); display: inline-block; }
+.wx-legend .ln.dash { border-top: 1px dashed var(--muted); }
+.src-row { margin-top: 4px; }

@@ -1,7 +1,8 @@
 // ============================================================
 //  SIMULATION PAGE: "what if a 1-in-25-year storm hits?"
 //
-//  1. Downloads 30 years of daily weather (ERA5, 1991–2020) for every valley.
+//  1. Gets 30 years of daily weather for every valley: ERA5 1991–2020 from Open-Meteo (needs internet),
+//     or the built-in NASA POWER record 1991–2019 (js/nasa-power.js), which also works offline.
 //  2. Finds the biggest day of rain / snow in each year (annual maximum).
 //  3. Fits a Gumbel distribution to those maxima, so we can say how big
 //     a storm that comes "once in T years" is (the return level).
@@ -9,7 +10,8 @@
 // ============================================================
 
 const RETURN_PERIODS = [2, 5, 10, 25, 50, 100];
-const CLIMATE_YEARS = [1991, 2020];
+const CLIMATE_YEARS = [1991, 2020];        // ERA5 years
+const SOURCE_NAMES = { era5: "ERA5", nasa: "NASA POWER" };
 // The saved climate data is tied to each valley's position and altitude in data/sections.js,
 // so changing a section there makes the page download fresh statistics.
 const CACHE_PREFIX = "phw-climate-v3:";   // v3: missing days are no longer counted as 0
@@ -19,7 +21,9 @@ const sim = {
   mode: "prob",          // "prob" (by how often) or "own" (my own numbers)
   event: "rain",         // "rain", "snow", "rainOnSnow"
   T: 25,                 // return period in years
+  source: "era5",        // "era5" (Open-Meteo archive, online) or "nasa" (NASA POWER, built in)
   climate: null,         // section id -> { rain: [annual max…], snow1: […], snow3: […] }
+  climateInfo: null,     // { source, from, to, towns: section id -> { name, km, shift } }
   fits: {},              // section id -> { rain: {mu, beta}, snow1: …, snow3: … }
   results: {},           // section id -> assessWeather() result
   weather: {},           // section id -> storm used
@@ -52,6 +56,9 @@ function start() {
   }));
   $("modeProb").addEventListener("click", () => setMode("prob"));
   $("modeOwn").addEventListener("click", () => setMode("own"));
+  $("srcEra5").addEventListener("click", () => setSource("era5"));
+  $("srcNasa").addEventListener("click", () => setSource("nasa"));
+  if (!npReady()) $("srcNasa").disabled = true;
   ["sRain", "sSnow", "sSnow3", "sTemp"].forEach(id => $(id).addEventListener("input", run));
   $("month").addEventListener("change", run);
   $("area").addEventListener("change", () => {
@@ -76,7 +83,7 @@ function setDefaultsForEvent() {
 }
 
 function setMode(mode) {
-  if (mode === "prob" && !sim.climate) { $("climStatus").textContent = "The 30-year weather could not be loaded, so only “My own numbers” works right now."; return; }
+  if (mode === "prob" && !sim.climate) { $("climStatus").textContent = "The weather record could not be loaded, so only “My own numbers” works right now."; return; }
   sim.mode = mode;
   $("modeProb").setAttribute("aria-pressed", mode === "prob");
   $("modeOwn").setAttribute("aria-pressed", mode === "own");
@@ -87,48 +94,101 @@ function setMode(mode) {
 }
 
 // ---------- climate statistics ----------
+function setSource(source) {
+  if (source === sim.source && sim.climate) return;
+  sim.source = source;
+  $("srcEra5").setAttribute("aria-pressed", source === "era5");
+  $("srcNasa").setAttribute("aria-pressed", source === "nasa");
+  sim.climate = null; sim.fits = {};
+  $("climStatus").textContent = source === "era5" ? "Loading 30 years of weather…" : "Reading the built-in NASA POWER record…";
+  loadClimate();
+}
+
 async function loadClimate() {
   const used = usedSections();
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey()) || "null");
-    if (cached && used.every(s => cached[s.id])) { sim.climate = cached; }
-  } catch (_) { /* storage not available */ }
-
-  if (!sim.climate) {
+  if (sim.source === "era5") {
     try {
-      const p = new URLSearchParams({
-        latitude: used.map(s => s.lat).join(","), longitude: used.map(s => s.lon).join(","),
-        elevation: used.map(s => s.forecastAlt_m || "nan").join(","),
-        start_date: `${CLIMATE_YEARS[0]}-01-01`, end_date: `${CLIMATE_YEARS[1]}-12-31`,
-        daily: "rain_sum,snowfall_sum", timezone: "Asia/Dushanbe",
-      });
-      const res = await fetch("https://archive-api.open-meteo.com/v1/archive?" + p);
-      if (!res.ok) throw new Error("Open-Meteo answered " + res.status);
-      let data = await res.json();
-      if (!Array.isArray(data)) data = [data];
-      sim.climate = {};
-      used.forEach((sec, i) => { sim.climate[sec.id] = annualMaxima(data[i].daily); });
-      try {
-        for (let k = localStorage.length - 1; k >= 0; k--) {          // drop older copies
-          const key = localStorage.key(k);
-          if (key && key.startsWith("phw-climate-")) localStorage.removeItem(key);
-        }
-        localStorage.setItem(cacheKey(), JSON.stringify(sim.climate));
-      } catch (_) { /* storage full or blocked: fine */ }
+      await loadEra5(used);
     } catch (err) {
       console.error(err);
-      $("climStatus").textContent = "Could not load 30 years of weather (needs internet). Showing “My own numbers” instead.";
-      setMode("own");
-      $("climTable").innerHTML = '<p class="empty">No climate data loaded.</p>';
+      if (!npReady()) {
+        $("climStatus").textContent = "Could not load 30 years of weather (needs internet). Showing “My own numbers” instead.";
+        setMode("own");
+        $("climTable").innerHTML = '<p class="empty">No climate data loaded.</p>';
+        return;
+      }
+      // no internet (or Open-Meteo busy): use the built-in record instead
+      sim.source = "nasa";
+      $("srcEra5").setAttribute("aria-pressed", false);
+      $("srcNasa").setAttribute("aria-pressed", true);
+      loadNasa(used);
+      $("climStatus").textContent = "ERA5 could not be loaded (needs internet), so the built-in NASA POWER record is used. " + climateStatusText();
+      afterClimate();
       return;
     }
+  } else {
+    loadNasa(used);
   }
+  $("climStatus").textContent = climateStatusText();
+  afterClimate();
+}
+
+async function loadEra5(used) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey()) || "null");
+    if (cached && used.every(s => cached[s.id])) sim.climate = cached;
+  } catch (_) { /* storage not available */ }
+  if (!sim.climate) {
+    const p = new URLSearchParams({
+      latitude: used.map(s => s.lat).join(","), longitude: used.map(s => s.lon).join(","),
+      elevation: used.map(s => s.forecastAlt_m || "nan").join(","),
+      start_date: `${CLIMATE_YEARS[0]}-01-01`, end_date: `${CLIMATE_YEARS[1]}-12-31`,
+      daily: "rain_sum,snowfall_sum", timezone: "Asia/Dushanbe",
+    });
+    const res = await fetch("https://archive-api.open-meteo.com/v1/archive?" + p);
+    if (!res.ok) throw new Error("Open-Meteo answered " + res.status);
+    let data = await res.json();
+    if (!Array.isArray(data)) data = [data];
+    const climate = {};
+    used.forEach((sec, i) => { climate[sec.id] = annualMaxima(data[i].daily); });
+    sim.climate = climate;
+    try {
+      for (let k = localStorage.length - 1; k >= 0; k--) {          // drop older copies
+        const key = localStorage.key(k);
+        if (key && key.startsWith("phw-climate-")) localStorage.removeItem(key);
+      }
+      localStorage.setItem(cacheKey(), JSON.stringify(sim.climate));
+    } catch (_) { /* storage full or blocked: fine */ }
+  }
+  sim.climateInfo = { source: "era5", from: CLIMATE_YEARS[0], to: CLIMATE_YEARS[1], towns: {} };
+}
+
+/** Annual maxima from the built-in NASA POWER record: nearest town's grid cell, temperature moved to the valley's
+ *  forecast altitude to split rain and snow, precipitation only up to NASA_POWER.precipReliableUntil. */
+function loadNasa(used) {
+  const climate = {}, towns = {};
+  for (const sec of used) {
+    const r = npDailyForSection(sec);
+    climate[sec.id] = annualMaxima(r.daily);
+    towns[sec.id] = { name: r.town.name, km: r.km, shift: r.shift, gridElev_m: r.town.gridElev_m };
+  }
+  sim.climate = climate;
+  sim.climateInfo = { source: "nasa", from: +NASA_POWER.start.slice(0, 4), to: +NASA_POWER.precipReliableUntil.slice(0, 4), towns };
+}
+
+function climateStatusText() {
+  const c = sim.climateInfo;
+  return c.source === "era5"
+    ? `Storm sizes come from ${c.from}–${c.to} daily weather (ERA5) for each valley.`
+    : `Storm sizes come from ${c.from}–${c.to} daily weather (NASA POWER, built in, ~55 km grid) for each valley. Precipitation after ${c.to} is left out: it has impossible one-day totals.`;
+}
+
+function afterClimate() {
   for (const [id, c] of Object.entries(sim.climate)) {
     if (!c.rain || c.rain.length < 10) continue;   // old cache or too few complete years
     sim.fits[id] = { rain: gumbelFit(c.rain), snow1: gumbelFit(c.snow1), snow3: gumbelFit(c.snow3),
       gev: { rain: gevFit(c.rain), snow1: gevFit(c.snow1), snow3: gevFit(c.snow3) }, years: c.years };
   }
-  $("climStatus").textContent = `Storm sizes come from ${CLIMATE_YEARS[0]}–${CLIMATE_YEARS[1]} daily weather (ERA5) for each valley.`;
   run();
 }
 
@@ -271,7 +331,7 @@ function renderChance() {
     ${f ? `<br>In ${esc(sectionById(id).name)} that is about <b>${Math.round(returnLevel(f[key], sim.T))} ${unit}</b> in one day
     (90% range ${Math.round(range[0])}–${Math.round(range[1])} ${unit}; GEV gives ${Math.round(returnLevel(f.gev[key], sim.T))} ${unit}).` : ""}
     <br><small>This is the chance of the <b>storm</b>, not of a disaster: whether a mudflow or avalanche happens also depends on the ground, snowpack and slopes.
-    ${f ? `Based on ${f.years} complete years: rare return levels (50–100 years) from 30 years of data are very uncertain.` : ""}</small>`;
+    ${f ? `Based on ${f.years} complete years (${SOURCE_NAMES[sim.climateInfo.source]}): rare return levels (50–100 years) from about 30 years of data are very uncertain.` : ""}</small>`;
 }
 
 function renderSummary() {
@@ -324,6 +384,12 @@ function renderRank() {
   }));
 }
 
+function sourceNote(id) {
+  if (sim.climateInfo.source === "era5") return "ERA5 grid (25–30 km): real local extremes are larger.";
+  const t = sim.climateInfo.towns[id];
+  return `NASA POWER grid cell of ${esc(t.name)} (${Math.round(t.km)} km away, cell height ${t.gridElev_m} m; temperature moved ${t.shift >= 0 ? "+" : ""}${t.shift.toFixed(1)} °C to ${sectionById(id).forecastAlt_m} m). The ~55 km grid smooths storms even more than ERA5.`;
+}
+
 function renderClimateTable() {
   const id = $("area").value || (sim.fits.khg ? "khg" : Object.keys(sim.fits)[0]);
   const f = sim.fits[id];
@@ -334,6 +400,9 @@ function renderClimateTable() {
     return `<td class="num"><b>${Math.round(returnLevel(f[k], T))}</b><br><small>${Math.round(r[0])}–${Math.round(r[1])}</small><br><small>${Math.round(returnLevel(f.gev[k], T))}</small></td>`; }).join("")}<td class="num">${Math.round(f[k].max)}</td></tr>`;
   $("climTable").innerHTML = `<table class="rl-table"><thead><tr><th>Once in …</th>${RETURN_PERIODS.map(T => `<th>${T} yr</th>`).join("")}<th>Max seen</th></tr></thead><tbody>
     ${row("Rain, 1 day (mm)", "rain")}${row("New snow, 1 day (cm)", "snow1")}${row("Snow, 3 days (cm)", "snow3")}</tbody></table>
-    <p class="hint">${f.years} complete years (${CLIMATE_YEARS[0]}–${CLIMATE_YEARS[1]}), ERA5 grid (25–30 km): real local extremes are larger. Fitted with L-moments.
+    <p class="hint">${f.years} complete years (${sim.climateInfo.from}–${sim.climateInfo.to}), ${sourceNote(id)} Fitted with L-moments.
     The 90% range comes from 1000 bootstrap resamples. If Gumbel and GEV differ a lot, the value is very uncertain. Assumes the climate does not change.</p>`;
+  $("climSourceNote").textContent = sim.climateInfo.source === "era5"
+    ? "Return levels from daily ERA5 reanalysis 1991–2020 (Open-Meteo), at the forecast altitude of each valley. Reanalysis smooths mountain storms, so real local extremes can be larger. Use this as a teaching tool, not for real decisions."
+    : "Return levels from the built-in NASA POWER record (MERRA-2 based, ~55 km grid), using the nearest of 8 towns for each valley. Temperature is moved to the valley's forecast altitude (6.5 °C per km) to decide rain or snow; precipitation is not corrected for altitude. Coarser than ERA5, so local extremes are even more underestimated. Use this as a teaching tool, not for real decisions.";
 }

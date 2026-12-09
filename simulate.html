@@ -36,6 +36,13 @@
           <button type="button" id="modeOwn" aria-pressed="false">My own numbers</button>
         </div>
       </div>
+      <div class="row-between src-row">
+        <span class="hint">Weather record</span>
+        <div class="toggle" role="group" aria-label="Weather record used for storm sizes">
+          <button type="button" id="srcEra5" aria-pressed="true" title="ERA5 reanalysis 1991–2020 via Open-Meteo, about 25–30 km grid. Needs internet.">ERA5 (online)</button>
+          <button type="button" id="srcNasa" aria-pressed="false" title="NASA POWER 1991–2019, about 55 km grid, built into the app. Works without internet.">NASA POWER (built in)</button>
+        </div>
+      </div>
       <p class="status" id="climStatus">Loading 30 years of weather…</p>
       <div class="tabs" role="tablist" aria-label="Kind of storm">
         <button role="tab" type="button" data-ev="rain" aria-selected="true">Heavy rain</button>
@@ -88,7 +95,7 @@
 
       <h3 id="climTitle">How big storms get here</h3>
       <div id="climTable"></div>
-      <p class="hint">Return levels from daily ERA5 reanalysis 1991–2020 (Open-Meteo), at the forecast altitude of each valley, fitted with a Gumbel distribution. Reanalysis smooths mountain storms, so real local extremes can be larger. Use this as a teaching tool, not for real decisions.</p>
+      <p class="hint" id="climSourceNote">Return levels from daily ERA5 reanalysis 1991–2020 (Open-Meteo), at the forecast altitude of each valley, fitted with a Gumbel distribution. Reanalysis smooths mountain storms, so real local extremes can be larger. Use this as a teaching tool, not for real decisions.</p>
     </section>
   </aside>
 </main>
@@ -100,6 +107,8 @@
 <script src="js/rules.js"></script>
 <script src="js/metadata.js"></script>
 <script src="js/common.js"></script>
+<script src="data/climate_nasa_power.js"></script>
+<script src="js/nasa-power.js"></script>
 <script src="js/simulate.js"></script>
 </body>
 </html>
