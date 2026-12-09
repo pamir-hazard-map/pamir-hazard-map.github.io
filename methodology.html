@@ -122,7 +122,7 @@
     <ol class="steps">
       <li><b>The summer-heat mudflow rule fires on most summer days</b> (about 70–90 days a year in the valleys), so it cannot tell a mudflow day from any other warm day. The two mudflow "hits" (Barsem 2015, Dasht 2002) came only from this rule, on dry days. It needs a higher temperature, a combination with rain or snowmelt, or a different predictor.</li>
       <li><b>Several days of moderate rain are missed.</b> Before the Darvoz mudflows (May 2016) it rained 10–12 mm every day for four days; no single day reached the 15 mm threshold. A multi-day rain total (for example 3 days ≥ 30 mm) should be tested.</li>
-      <li><b>Grid data smooth mountain snowfall.</b> Before the Khorog avalanches of February 2023 the grid shows only about 16 cm of new snow over 3 days, below every threshold. Thresholds must be calibrated for each data source (forecast model, reanalysis or station) separately.</li>
+      <li><b>Grid data smooth mountain snowfall.</b> Before the Khorog avalanches of February 2023 the grid shows only about 16 cm of new snow over 3 days, below every threshold. Thresholds must be calibrated for each data source (forecast model, reanalysis or station) separately. <i>Caution: NASA POWER precipitation after 2019 is unreliable (see section 4b), so this result is weaker than the others.</i></li>
       <li><b>Avalanche rules fire only 1–2 days a year</b> on this data, which also points to thresholds that are too high for gridded snowfall.</li>
     </ol>
     <h3>Limits of this data</h3>
@@ -132,7 +132,7 @@
       <li id="vpSuspicious"></li>
       <li>The summer temperature trend in these cells is flat or slightly negative, unlike other records for the region: do not use this data for climate trends.</li>
     </ul>
-    <p class="hint">Data: <code>source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx</code>. Events: <code>source/validation_events.csv</code>. Add more dated avalanches, mudflows and rockfalls there (from KChS, road services or Hydromet) and run
+    <p class="hint">The same file also feeds the Simulation page and the "Weather before the disaster" charts (section 4b). Data: <code>source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx</code>. Events: <code>source/validation_events.csv</code>. Add more dated avalanches, mudflows and rockfalls there (from KChS, road services or Hydromet) and run
       <code>python tools/power_to_days.py …</code> and <code>node tools/validate_rules.mjs …</code> again; this section updates itself. With 30–50 events the POD, FAR and CSI scores above can be calculated meaningfully. Threshold changes should be agreed with specialists.</p>
   </section>
 

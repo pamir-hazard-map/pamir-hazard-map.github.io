@@ -31,6 +31,6 @@
 
   const sus = Object.entries(V.towns).flatMap(([town, v]) => (v.suspicious || []).map(x => town + " " + x));
   el("vpSuspicious").innerHTML = sus.length
-    ? `<b>Possible data problem:</b> all days with 100 mm or more fall in 2020–2024 (${e(sus.slice(0, 6).join("; "))}${sus.length > 6 ? " …" : ""}), with nothing similar in 1991–2019. This looks like a change in the NASA product, not real storms. Check before using this file for extremes.`
+    ? `<b>Possible data problem:</b> all days with 100 mm or more fall in 2020–2024 (${e(sus.slice(0, 6).join("; "))}${sus.length > 6 ? " …" : ""}), with nothing similar in 1991–2019. This looks like a change in the NASA product, not real storms; the Simulation page already leaves precipitation after 2019 out (section 4b). Results for events after 2019 are less reliable.`
     : "";
 })();
