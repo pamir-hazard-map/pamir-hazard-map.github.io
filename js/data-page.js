@@ -45,6 +45,7 @@ const SOURCES = [
   { cat: "Climate", title: "Weather and climate", items: [
     ["Open-Meteo forecast and history (ERA5)", "https://open-meteo.com/", "Daily rain, snow and temperature since 1940 and a 16-day forecast for any point. Used by the warnings.", "map"],
     ["Agency for Hydrometeorology of Tajikistan", "http://www.meteo.tj/", "Official forecasts, warnings and station data for Tajikistan."],
+    ["NASA POWER daily weather (MERRA-2)", "https://power.larc.nasa.gov/", "Daily temperature, precipitation and wind since 1981 for any point (~55 km cells). 1991–2025 for 8 GBAO towns is in source/ and was used to test the rules (Methodology page).", "map"],
     ["CHIRPS daily rainfall", "https://www.chc.ucsb.edu/data/chirps", "Rainfall from satellites and stations, 0.05°, 1981 to now, public domain."],
     ["ERA5 (Copernicus Climate Data Store)", "https://cds.climate.copernicus.eu/", "Hourly weather since 1940 on a 30 km grid: snow depth, rain, temperature, wind."],
     ["WorldClim", "https://www.worldclim.org/data/index.html", "Average monthly climate at 1 km, plus future climate scenarios."],

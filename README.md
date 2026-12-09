@@ -38,6 +38,20 @@ Still to do (needs data, specialists or partners): calibrate and validate the th
 reconcile duplicates with the data owners, georeference the remaining villages, document licences, native-speaker review,
 and work with Hydromet and KChS. See the roadmap on the Methodology page.
 
+### Rule test with NASA POWER weather (1991–2025)
+
+`source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx` (8 GBAO grid cells, daily) and the dated events in
+`source/validation_events.csv` are used to test the rules exactly as they run live:
+
+```
+python tools/power_to_days.py source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx power_days.json
+node tools/validate_rules.mjs power_days.json
+```
+
+Results appear on the Methodology page (section 6a). First findings with only 4 events: the summer-heat mudflow rule fires on
+most summer days; multi-day rain (Darvoz 2016) and gridded snowfall (Khorog 2023) are missed. Add more dated events to the CSV
+and run again.
+
 ### Tests
 
 ```

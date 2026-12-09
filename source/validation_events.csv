@@ -1,0 +1,5 @@
+name,date,hazard,town,source
+Khorog avalanches,2023-02-15,avalanche,Khorog,data/events.js (Deadly avalanches in Khorog)
+Barsem mudflow,2015-07-16,mudflow,Khorog,data/events.js (Barsem mudflows and the Gunt river lake)
+Dasht mudflow,2002-08-07,mudflow,Roshtqala,data/events.js + GLIDE FL-2002-000505-TJK
+Darvoz mudflows,2016-05-12,mudflow,Kalai-Khumb,GLIDE (mudflows in 11 districts incl. Darvoz)
