@@ -107,6 +107,35 @@
     <p>Calibration and testing will use separate periods (e.g. calibrate on 2000–2014, test on 2015–2024), and uncertainty will be reported. Event dates exist in the 2017 avalanche inventories, the past-disaster pages and the GLIDE list; many more are needed, ideally from road services and KChS records.</p>
   </section>
 
+  <section class="block" id="validation-power">
+    <h2>6a. First test: 35 years of NASA POWER weather</h2>
+    <p>The rules in <code>js/rules.js</code> (exactly as used live) were run over every day from 1991 to 2025 at eight GBAO grid cells of
+      <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> (MERRA-2 reanalysis, about 55 km cells), and checked against the
+      dated weather-driven events in this app's data. <b>Four events are far too few for real scores</b>: these results show problems to look at, not
+      a measured skill.</p>
+    <div class="status-box" id="vpSummary"></div>
+    <h3>The dated events</h3>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Event</th><th>Hazard</th><th>Weather cell</th><th>Result</th><th>Weather in the 3 days before and on the day</th></tr></thead><tbody id="vpEvents"></tbody></table></div></div>
+    <h3>How often each rule fires (all days, 1991–2025)</h3>
+    <div class="panel"><div class="tablebox"><table><thead><tr><th>Town (grid cell)</th><th>Avalanche: elevated days / year</th><th>Rockfall</th><th>Mudflow</th><th>Mudflow days caused by the summer-heat rule</th></tr></thead><tbody id="vpTowns"></tbody></table></div></div>
+    <h3>What this shows</h3>
+    <ol class="steps">
+      <li><b>The summer-heat mudflow rule fires on most summer days</b> (about 70–90 days a year in the valleys), so it cannot tell a mudflow day from any other warm day. The two mudflow "hits" (Barsem 2015, Dasht 2002) came only from this rule, on dry days. It needs a higher temperature, a combination with rain or snowmelt, or a different predictor.</li>
+      <li><b>Several days of moderate rain are missed.</b> Before the Darvoz mudflows (May 2016) it rained 10–12 mm every day for four days; no single day reached the 15 mm threshold. A multi-day rain total (for example 3 days ≥ 30 mm) should be tested.</li>
+      <li><b>Grid data smooth mountain snowfall.</b> Before the Khorog avalanches of February 2023 the grid shows only about 16 cm of new snow over 3 days, below every threshold. Thresholds must be calibrated for each data source (forecast model, reanalysis or station) separately. <i>Caution: NASA POWER precipitation after 2019 is unreliable (see section 4b), so this result is weaker than the others.</i></li>
+      <li><b>Avalanche rules fire only 1–2 days a year</b> on this data, which also points to thresholds that are too high for gridded snowfall.</li>
+    </ol>
+    <h3>Limits of this data</h3>
+    <ul class="steps">
+      <li>Grid cells are 2,750–4,450 m high while the towns lie in deep valleys; temperatures were moved to each valley's forecast altitude (−6.5 °C per 1000 m).</li>
+      <li>NASA POWER gives total precipitation only; a day with mean temperature ≤ 1 °C was counted as snow (1 mm ≈ 1 cm).</li>
+      <li id="vpSuspicious"></li>
+      <li>The summer temperature trend in these cells is flat or slightly negative, unlike other records for the region: do not use this data for climate trends.</li>
+    </ul>
+    <p class="hint">The same file also feeds the Simulation page and the "Weather before the disaster" charts (section 4b). Data: <code>source/GBAO_daily_weather_1991-2025_NASA_POWER.xlsx</code>. Events: <code>source/validation_events.csv</code>. Add more dated avalanches, mudflows and rockfalls there (from KChS, road services or Hydromet) and run
+      <code>python tools/power_to_days.py …</code> and <code>node tools/validate_rules.mjs …</code> again; this section updates itself. With 30–50 events the POD, FAR and CSI scores above can be calculated meaningfully. Threshold changes should be agreed with specialists.</p>
+  </section>
+
   <section class="block" id="reliability">
     <h2>7. Reliability and testing</h2>
     <ul class="steps">
@@ -122,7 +151,7 @@
     <div class="panel"><div class="tablebox"><table><thead><tr><th>Phase</th><th>Done in V7</th><th>Still to do</th></tr></thead><tbody>
       <tr><td>1 · Scientific correctness</td><td>Unknown instead of zero/−99; live and simulation separated; day-by-day evaluation; per-hazard levels; inventory wording instead of risk; experimental labels</td><td>—</td></tr>
       <tr><td>2 · Data quality</td><td>Metadata, positional uncertainty, duplicate flags, surveyed/unsurveyed wording</td><td>Reconcile duplicates with the data owners; georeference the remaining 19 villages; document licences</td></tr>
-      <tr><td>3 · Scientific analysis</td><td>GEV + bootstrap ranges in the simulation</td><td>Historical event–weather database; calibration and independent validation; terrain (slope, aspect, catchments)</td></tr>
+      <tr><td>3 · Scientific analysis</td><td>GEV + bootstrap ranges in the simulation; first rule test on 35 years of NASA POWER weather and 4 dated events (section 6a)</td><td>Historical event–weather database; calibration and independent validation; terrain (slope, aspect, catchments)</td></tr>
       <tr><td>4 · Website</td><td>Methodology page; research lab separated from live view</td><td>Public dashboard redesign; native-speaker review of Tajik and Russian</td></tr>
       <tr><td>5 · Reliability</td><td>Automated tests, load errors shown, stale-forecast handling, integrity hashes</td><td>Outside timer for Telegram; faster data loading</td></tr>
       <tr><td>6 · Institutions</td><td>—</td><td>Specialists, Hydromet, KChS, field verification, user testing, operational review</td></tr>
@@ -149,6 +178,8 @@
 <script src="js/rules.js"></script>
 <script src="js/metadata.js"></script>
 <script src="js/common.js"></script>
+<script src="data/validation_nasa_power.js"></script>
+<script src="js/validation-power.js"></script>
 <script>
 // Rule table generated from the live thresholds in js/rules.js
 DATA_READY.then(() => {
