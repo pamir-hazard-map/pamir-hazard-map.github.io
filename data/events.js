@@ -94,6 +94,7 @@ registerEvents([
     id: "avalanches-2017",
     title: "The big avalanche winter",
     date: "2017-02-01", dateText: "January – March 2017",
+    weatherFrom: "2017-01-01", weatherTo: "2017-03-31",   // the weather chart shows the whole season
     type: "avalanche", trigger: "Very heavy snowfall, then warm days and rain on the snow",
     place: "Across GBAO: Panj, Gunt, Shokhdara, Bartang, Yazgulom and Vanj valleys",
     lat: 37.49, lon: 71.56, approx: true, approxRadius_km: 60,

@@ -49,6 +49,7 @@ DATA_READY.then(() => {
         <p class="hint">${esc(e.place)}${e.approx ? " · position approximate" : ""} · <b>Cause:</b> ${esc(e.trigger)}</p>
         <div class="facts">${(e.facts || []).map(([v, l]) => `<div class="fact"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("")}</div>
         <p>${esc(e.story)}</p>
+        ${eventWeatherHTML(e)}
         ${more.length ? `<div class="gallery">${more.map(([src, cap]) => `<img src="${esc(src)}" alt="${esc(cap)}" data-cap="${esc(cap)}" loading="lazy">`).join("")}</div>` : ""}
         ${e.note ? `<p class="lostnote">${esc(e.note)}</p>` : ""}
         <div class="row-between">

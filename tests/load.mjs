@@ -9,3 +9,10 @@ export function loadRules() {
   for (const f of ["js/i18n.js", "js/rules.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
   return name => vm.runInContext(name, ctx);
 }
+
+/** Loads the built-in NASA POWER record and js/nasa-power.js (the Simulation and Past disasters pages use them). */
+export function loadNasaPower() {
+  const ctx = vm.createContext({ console, Intl, Date, Math });
+  for (const f of ["data/climate_nasa_power.js", "js/nasa-power.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8"), ctx, { filename: f });
+  return name => vm.runInContext(name, ctx);
+}
